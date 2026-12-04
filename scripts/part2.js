@@ -294,7 +294,7 @@ var p2 = [
         id: "49"
     },
     {
-        eng: "vitthala viththala ye re pandhari raya",
+        eng: "vitthala pandurang viththala ye re pandhari raya",
         hin: "विठ्ठला ये रे पंढरी राया",
         dir: "2",
         id: "50"
@@ -432,8 +432,8 @@ var p2 = [
         id: "72"
     },
     {
-        eng: "ambela sajavala sonyane",
-        hin: "अंबेला सजवल",
+        eng: "ambela sajavala sonyane nanyane",
+        hin: "सोन्याने नाण्यांने अंबेला सजवल",
         dir: "2",
         id: "73"
     },
@@ -460,6 +460,66 @@ var p2 = [
         hin: "पंखीडा ओ पंखीडा",
         dir: "2",
         id: "77"
+    },
+    {
+        eng: "jaya malhara",
+        hin: "जय मल्हार",
+        dir: "2",
+        id: "78"
+    },
+    {
+        eng: "chandanam chandanam",
+        hin: "चांदणं चांदणं",
+        dir: "2",
+        id: "79"
+    },
+    {
+        eng: "dola jara dola",
+        hin: "डोल जरा डोल",
+        dir: "2",
+        id: "80"
+    },
+    {
+        eng: "sadashiva mahadeva - namo parvati pataye",
+        hin: "सदाशिवा महादेवा - नमो पार्वती पतये",
+        dir: "2",
+        id: "81"
+    },
+    {
+        eng: "savara savara ambabai, paithanicha",
+        hin: "सावर सावर अंबाबाई, पैठणीचा",
+        dir: "2",
+        id: "82"
+    },
+    {
+        eng: "naki doli chana mauli",
+        hin: "नाकी डोळी छान माऊली",
+        dir: "2",
+        id: "83"
+    },
+    {
+        eng: "govinda madhava stotra",
+        hin: "गोविंद माधव स्तोत्र",
+        dir: "2",
+        id: "84"
+    },
+    {
+        eng: "hamako mana ki shakti",
+        hin: "हमको मन की शक्ति",
+        dir: "2",
+        id: "85"
+    },
+    {
+        eng: "kaya vanu ambechya",
+        hin: "काय वानू अंबेच्या",
+        dir: "2",
+        id: "86"
+    },
+    {
+        eng: "",
+        hin: "",
+        dir: "2",
+        id: "87"
     }
 ];
 
