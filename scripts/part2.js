@@ -526,6 +526,12 @@ var p2 = [
         hin: "येगा गुरुराया",
         dir: "2",
         id: "88"
+    },
+    {
+        eng: "radhe rani de daro bamsi mori",
+        hin: "राधे रानी दे डारो बंसी मोरी",
+        dir: "2",
+        id: "89"
     }
 ];
 
