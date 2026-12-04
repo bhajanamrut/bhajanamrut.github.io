@@ -520,6 +520,12 @@ var p2 = [
         hin: "",
         dir: "2",
         id: "87"
+    },
+    {
+        eng: "yega gururaya",
+        hin: "येगा गुरुराया",
+        dir: "2",
+        id: "88"
     }
 ];
 
