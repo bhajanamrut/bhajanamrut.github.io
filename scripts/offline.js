@@ -37,6 +37,13 @@
     return null;
   });
 
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (hadController) {
+      window.location.reload();
+    }
+  }, { once: true });
+
   navigator.serviceWorker.addEventListener('message', function (event) {
     if (!event.data || event.data.type !== 'BHAJAN_CACHE_COMPLETE') {
       return;

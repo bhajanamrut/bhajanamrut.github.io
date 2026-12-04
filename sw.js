@@ -26,7 +26,12 @@ self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(function (cache) {
-        return cache.addAll(APP_SHELL);
+        const requests = APP_SHELL.map(function (path) {
+          return new Request(new URL(path, self.registration.scope), {
+            cache: 'reload'
+          });
+        });
+        return cache.addAll(requests);
       })
       .then(function () {
         return self.skipWaiting();
@@ -84,7 +89,7 @@ function cacheBhajans(paths, client) {
               continue;
             }
 
-            const response = await fetch(url);
+            const response = await fetch(url, { cache: 'no-cache' });
             if (!response.ok) {
               throw new Error('Request failed with status ' + response.status);
             }
@@ -122,7 +127,7 @@ self.addEventListener('fetch', function (event) {
   }
 
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: 'no-cache' })
       .then(function (response) {
         if (!response.ok) {
           return response;
