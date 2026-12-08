@@ -1,0 +1,41 @@
+name: Generate bhajan manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'bhajans/1/*.txt'
+      - 'bhajans/2/*.txt'
+      - 'bhajans/3/*.txt'
+      - 'scripts/generate_bhajan_manifest.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Generate manifest
+        run: python scripts/generate_bhajan_manifest.py
+
+      - name: Commit manifest changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add bhajan-manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update bhajan manifest"
+            git push
+          fi

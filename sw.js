@@ -4,6 +4,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './bhajan.html',
+  './bhajan-manifest.json',
   './css/index.css',
   './scripts/indexdata.js',
   './scripts/part1.js',
@@ -62,55 +63,113 @@ self.addEventListener('message', function (event) {
     return;
   }
 
-  event.waitUntil(cacheBhajans(event.data.paths, event.source));
+  const client = event.source;
+  event.waitUntil(cacheBhajans(event.data.paths, event.data.hashes, client).catch(function (error) {
+    console.error('Unable to prepare offline bhajans:', error);
+    if (client) {
+      client.postMessage({
+        type: 'BHAJAN_CACHE_COMPLETE',
+        cached: 0,
+        updated: 0,
+        failed: 1
+      });
+    }
+  }));
 });
 
-function cacheBhajans(paths, client) {
+function cacheBhajans(paths, hashes, client) {
   const requestedPaths = Array.isArray(paths) ? paths : [];
   const acceptedPaths = requestedPaths.filter(function (path) {
     return typeof path === 'string' && /^bhajans\/[1-3]\/[\w.-]+\.txt$/.test(path);
   });
   const validPaths = Array.from(new Set(acceptedPaths));
+  const requestedPathSet = new Set(validPaths);
   let nextIndex = 0;
   let cached = 0;
+  let updated = 0;
   let failed = requestedPaths.length - acceptedPaths.length;
 
   return caches.open(CACHE_NAME).then(function (cache) {
-    const workers = Array.from({ length: Math.min(8, validPaths.length) }, function () {
-      return (async function () {
-        while (nextIndex < validPaths.length) {
-          const path = validPaths[nextIndex++];
-          const url = new URL(path, self.registration.scope);
+    const stateUrl = new URL('__bhajan_offline_state__', self.registration.scope);
 
-          try {
-            const existing = await cache.match(url);
-            if (existing) {
-              cached++;
+    return cache.match(stateUrl).then(function (stateResponse) {
+      if (!stateResponse) {
+        return {};
+      }
+
+      return stateResponse.json().catch(function (error) {
+        console.error('Unable to read cached bhajan metadata:', error);
+        return {};
+      });
+    }).then(function (savedHashes) {
+      if (!savedHashes || typeof savedHashes !== 'object' || Array.isArray(savedHashes)) {
+        savedHashes = {};
+      }
+
+      const currentHashes = {};
+      const workers = Array.from({ length: Math.min(8, validPaths.length) }, function () {
+        return (async function () {
+          while (nextIndex < validPaths.length) {
+            const path = validPaths[nextIndex++];
+            const hash = hashes && hashes[path];
+            const url = new URL(path, self.registration.scope);
+
+            if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
+              failed++;
               continue;
             }
 
-            const response = await fetch(url, { cache: 'no-cache' });
-            if (!response.ok) {
-              throw new Error('Request failed with status ' + response.status);
+            let existing = null;
+            try {
+              existing = await cache.match(url);
+              if (existing && savedHashes[path] === hash) {
+                currentHashes[path] = hash;
+                cached++;
+                continue;
+              }
+
+              const response = await fetch(url, { cache: 'no-cache' });
+              if (!response.ok) {
+                throw new Error('Request failed with status ' + response.status);
+              }
+
+              await cache.put(url, response);
+              currentHashes[path] = hash;
+              cached++;
+              updated++;
+            } catch (error) {
+              failed++;
+              if (existing && savedHashes[path]) {
+                currentHashes[path] = savedHashes[path];
+              }
             }
-
-            await cache.put(url, response);
-            cached++;
-          } catch (error) {
-            failed++;
           }
-        }
-      }());
-    });
+        }());
+      });
 
-    return Promise.all(workers).then(function () {
-      if (client) {
-        client.postMessage({
-          type: 'BHAJAN_CACHE_COMPLETE',
-          cached: cached,
-          failed: failed
+      return Promise.all(workers).then(function () {
+        const stalePaths = Object.keys(savedHashes).filter(function (path) {
+          return !requestedPathSet.has(path) &&
+            /^bhajans\/[1-3]\/[\w.-]+\.txt$/.test(path);
         });
-      }
+
+        return Promise.all(stalePaths.map(function (path) {
+          return cache.delete(new URL(path, self.registration.scope));
+        })).then(function () {
+          return cache.put(stateUrl, new Response(JSON.stringify(currentHashes), {
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        });
+      }).then(function () {
+        if (client) {
+          client.postMessage({
+            type: 'BHAJAN_CACHE_COMPLETE',
+            cached: cached,
+            updated: updated,
+            failed: failed
+          });
+        }
+      });
     });
   });
 }

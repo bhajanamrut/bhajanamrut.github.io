@@ -55,7 +55,9 @@
       return;
     }
 
-    showBanner('Bhajans are ready for offline use');
+    showBanner(event.data.updated > 0
+      ? 'Updated ' + event.data.updated + ' bhajan(s) for offline use'
+      : 'Bhajans are ready for offline use');
     window.setTimeout(function () {
       if (navigator.onLine) {
         hideBanner();
@@ -75,6 +77,20 @@
 
     showBanner('Preparing bhajans for offline use...');
 
+    const manifestPromise = fetch('./bhajan-manifest.json?check=' + Date.now(), {
+      cache: 'no-store'
+    }).then(function (response) {
+      if (!response.ok) {
+        throw new Error('Unable to fetch bhajan manifest');
+      }
+      return response.json();
+    }).then(function (data) {
+      if (!data || !data.files || typeof data.files !== 'object') {
+        throw new Error('Invalid bhajan manifest');
+      }
+      return data.files;
+    });
+
     registration
       .then(function (registered) {
         if (!registered) {
@@ -86,9 +102,12 @@
         if (!readyRegistration.active) {
           throw new Error('No active service worker is available');
         }
-        readyRegistration.active.postMessage({
-          type: 'CACHE_BHAJANS',
-          paths: paths
+        return manifestPromise.then(function (hashes) {
+          readyRegistration.active.postMessage({
+            type: 'CACHE_BHAJANS',
+            paths: paths,
+            hashes: hashes
+          });
         });
       })
       .catch(function (error) {
