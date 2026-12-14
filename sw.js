@@ -111,18 +111,18 @@ function cacheBhajans(paths, hashes, client) {
         return (async function () {
           while (nextIndex < validPaths.length) {
             const path = validPaths[nextIndex++];
-            const hash = hashes && hashes[path];
+            let hash = hashes && hashes[path];
             const url = new URL(path, self.registration.scope);
 
-            if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
-              failed++;
-              continue;
+            const hasManifestHash = typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash);
+            if (!hasManifestHash) {
+              hash = null;
             }
 
             let existing = null;
             try {
               existing = await cache.match(url);
-              if (existing && savedHashes[path] === hash) {
+              if (hasManifestHash && existing && savedHashes[path] === hash) {
                 currentHashes[path] = hash;
                 cached++;
                 continue;
@@ -131,6 +131,16 @@ function cacheBhajans(paths, hashes, client) {
               const response = await fetch(url, { cache: 'no-cache' });
               if (!response.ok) {
                 throw new Error('Request failed with status ' + response.status);
+              }
+
+              if (!hash) {
+                if (!self.crypto || !self.crypto.subtle) {
+                  throw new Error('SHA-256 is unavailable for an unlisted bhajan');
+                }
+                const digest = await self.crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+                hash = Array.from(new Uint8Array(digest)).map(function (byte) {
+                  return byte.toString(16).padStart(2, '0');
+                }).join('');
               }
 
               await cache.put(url, response);
